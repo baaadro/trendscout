@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TrendScout Report — {{ r.window_end }}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --ink:#111827; --muted:#6B7280; --line:#E5E7EB; --up:#059669; --down:#DC2626; --accent:#4F46E5; }
+  * { box-sizing:border-box; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; color:var(--ink); margin:0; background:#F9FAFB; }
+  .wrap { max-width:1000px; margin:0 auto; padding:32px 20px 60px; }
+  header { border-bottom:3px solid var(--ink); padding-bottom:14px; margin-bottom:24px; }
+  h1 { margin:0; font-size:26px; letter-spacing:-0.5px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  h2 { font-size:17px; margin:30px 0 10px; border-left:4px solid var(--accent); padding-left:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  .summary { font-size:14.5px; line-height:1.65; }
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:13px; }
+  th { text-align:left; background:var(--ink); color:#fff; padding:8px 10px; font-weight:600; }
+  td { padding:7px 10px; border-bottom:1px solid var(--line); }
+  tr:hover td { background:#F3F4F6; }
+  .lc { padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; }
+  .lc.emerging { background:#ECFDF5; color:#059669; } .lc.rising { background:#EFF6FF; color:#2563EB; }
+  .lc.peaking { background:#FFFBEB; color:#B45309; } .lc.declining { background:#FEF2F2; color:#DC2626; }
+  .lc.stable { background:#F3F4F6; color:#374151; } .lc.dormant { background:#F3F4F6; color:#9CA3AF; }
+  .pos { color:var(--up); font-weight:600; } .neg { color:var(--down); font-weight:600; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px){ .grid2 { grid-template-columns:1fr; } }
+  .driver { margin:0 0 12px; font-size:13.5px; line-height:1.55; }
+  .conf { color:var(--muted); font-size:12px; }
+  footer { margin-top:40px; color:var(--muted); font-size:12px; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TrendScout — Fashion Trend Intelligence</h1>
+    <div class="sub">Week ending {{ r.window_end }} · generated {{ r.generated_at[:16] }}Z ·
+      narrative mode: <b>{{ r.narrative.mode }}</b></div>
+  </header>
+
+  <h2>Executive Summary</h2>
+  <div class="card summary">{{ r.narrative.executive_summary }}</div>
+
+  <h2>Trend Trajectories — corpus share % (10 weeks)</h2>
+  <div class="card"><canvas id="trendChart" height="110"></canvas></div>
+
+  <h2>Overall Trend Ranking</h2>
+  <table>
+    <tr><th>#</th><th>Trend</th><th>Type</th><th>Lifecycle</th><th>Z-score</th>
+        <th>Velocity WoW</th><th>Mentions</th><th>Sentiment</th><th>Confidence</th></tr>
+    {% for t in r.overall %}
+    <tr>
+      <td>{{ loop.index }}</td><td><b>{{ t.name }}</b></td><td>{{ t.type }}</td>
+      <td><span class="lc {{ t.lifecycle }}">{{ t.lifecycle }}</span></td>
+      <td>{{ "%.1f"|format(t.z) }}</td>
+      <td class="{{ 'pos' if t.velocity and t.velocity > 0 else 'neg' }}">
+        {{ "%+.0f%%"|format(100 * (t.velocity or 0)) }}</td>
+      <td>{{ t.mentions }}</td>
+      <td>{{ "%+.2f"|format(t.sentiment) if t.sentiment is not none else "–" }}</td>
+      <td>{{ "%.0f"|format(t.confidence) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Week-over-Week Comparison</h2>
+  <div class="card summary">{{ r.narrative.comparison }}</div>
+
+  <div class="grid2">
+    {% for etype in ["color", "material", "style", "brand"] %}
+    {% set sec = r.sections[etype] %}
+    <div>
+      <h2>{{ sec.label }}</h2>
+      <table>
+        <tr><th>Name</th><th>Lifecycle</th><th>Vel WoW</th><th>Conf.</th></tr>
+        {% for t in sec.rows[:8] %}
+        <tr><td><b>{{ t.name }}</b></td>
+            <td><span class="lc {{ t.lifecycle }}">{{ t.lifecycle }}</span></td>
+            <td class="{{ 'pos' if t.velocity and t.velocity > 0 else 'neg' }}">
+              {{ "%+.0f%%"|format(100 * (t.velocity or 0)) }}</td>
+            <td>{{ "%.0f"|format(t.confidence) }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2>Geographic Insights</h2>
+  <table>
+    <tr><th>Market</th><th>Top signals this week</th></tr>
+    {% for g in r.geo_insights %}
+    <tr><td><b>{{ g.country }}</b></td>
+        <td>{% for t in g.top %}{{ t.name }} ({{ t.mentions }}){{ ", " if not loop.last }}{% endfor %}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Trend Drivers <span class="conf">(hypotheses, evidence-grounded)</span></h2>
+  <div class="card">
+    {% for d in r.narrative.drivers %}
+    <p class="driver"><b>{{ d.trend }}</b> — {{ d.driver }}
+      <span class="conf">confidence {{ "%.0f"|format(d.confidence) }}</span></p>
+    {% endfor %}
+  </div>
+
+  <h2>Outlook &amp; AI Recommendations</h2>
+  <div class="card">
+    {% for p in r.narrative.predictions %}
+    <p class="driver"><b>{{ p.trend }}</b> <span class="conf">({{ p.horizon_weeks }}-week horizon,
+      confidence {{ "%.0f"|format(p.confidence) }})</span><br>{{ p.recommendation }}</p>
+    {% endfor %}
+  </div>
+
+  <footer>TrendScout v0.1 · shares are corpus-normalized · confidence = volume + significance +
+    source breadth + geographic spread + translation quality · every figure is reconstructible
+    from trend_snapshots.</footer>
+</div>
+<script>
+const chartData = {{ r.chart | tojson }};
+const palette = ["#4F46E5","#059669","#DC2626","#D97706","#0891B2","#7C3AED"];
+new Chart(document.getElementById("trendChart"), {
+  type: "line",
+  data: { labels: chartData.labels.map(d => d.slice(5)),
+          datasets: chartData.datasets.map((ds, i) => ({...ds, borderColor: palette[i],
+            backgroundColor: palette[i] + "22", tension: 0.35, pointRadius: 0, borderWidth: 2})) },
+  options: { plugins: { legend: { position: "bottom" } },
+             scales: { y: { title: { display: true, text: "% of daily corpus" } } } }
+});
+</script>
+</body>
+</html>

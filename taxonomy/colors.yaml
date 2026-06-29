@@ -1,0 +1,17 @@
+# canonical: list of multilingual surface forms (lowercase). Matching is on the
+# ENGLISH pivot text *and* original text, so include FR/AR/Darija forms too.
+color.brown.chocolate: [chocolate brown, chocolate, mocha, marron chocolat, brun chocolat, بني, موكا, mokka]
+color.brown.camel: [camel, tan, beige camel, camel coat color, جملي]
+color.neutral.beige: [beige, cream, ecru, crème, écru, بيج, kreme]
+color.green.sage: [sage, sage green, pistachio, matcha, vert sauge, pistache, أخضر فاتح]
+color.green.olive: [olive, khaki green, vert olive, kaki, زيتي]
+color.red.cherry: [cherry red, cherry, rouge cerise, أحمر كرزي, hamra]
+color.red.burgundy: [burgundy, bordeaux, oxblood, lie de vin, عنابي]
+color.blue.navy: [navy, navy blue, bleu marine, كحلي, ka7li]
+color.blue.babyblue: [baby blue, powder blue, bleu ciel, أزرق فاتح]
+color.yellow.butter: [butter yellow, butter, jaune beurre, أصفر فاتح]
+color.neutral.black: [black, noir, أسود, k7al, kahla]
+color.neutral.white: [white, blanc, أبيض, byed, bida]
+color.metallic.silver: [silver, metallic, argenté, فضي]
+color.pink.blush: [blush, blush pink, rose poudré, وردي]
+color.purple.lavender: [lavender, lilac, lavande, lilas, بنفسجي فاتح]

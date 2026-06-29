@@ -1,0 +1,21 @@
+httpx>=0.27
+selectolax>=0.3
+feedparser>=6.0
+langdetect>=1.0.9
+SQLAlchemy>=2.0
+pydantic>=2.0
+Jinja2>=3.1
+openpyxl>=3.1
+fastapi>=0.110
+uvicorn>=0.29
+APScheduler>=3.10
+PyYAML>=6.0
+reportlab>=4.0
+matplotlib>=3.8          # executive visual PDF (charts-only report)
+# --- optional extras (install to go live) ----------------------------------
+# Local Darija sentiment model (engine: hf / auto). Real fine-tuned DarijaBERT.
+# transformers>=4.40
+# torch>=2.2             # CPU wheels are fine; the model is small
+# Live review scraping (Judge.me adapter + any JS-rendered site):
+# playwright             # then: playwright install chromium
+# anthropic             # or raw httpx (already used) for the hosted-LLM GenAI layer

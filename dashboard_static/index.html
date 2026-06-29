@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrendScout — Fashion Trend Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--ink:#0F172A;--muted:#64748B;--line:#E5E9F0;--bg:#F6F7FB;--card:#fff;
+        --accent:#4F46E5;--accent2:#7C3AED;--up:#059669;--down:#DC2626;--gold:#B45309;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);}
+  a{color:inherit;text-decoration:none;}
+  header{position:sticky;top:0;z-index:40;background:rgba(15,23,42,.96);backdrop-filter:blur(6px);
+         color:#fff;padding:12px 22px;display:flex;align-items:center;gap:20px;}
+  header .brand{font-size:17px;font-weight:700;letter-spacing:.4px;}
+  header nav{display:flex;gap:16px;font-size:13px;color:#CBD5E1;flex-wrap:wrap;}
+  header nav a:hover{color:#fff;}
+  header .right{margin-left:auto;display:flex;align-items:center;gap:14px;}
+  #live{font-size:12px;color:#86EFAC;}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;
+       font-size:13px;font-weight:600;cursor:pointer;}
+  .btn.ghost{background:rgba(255,255,255,.12);}
+  .wrap{max-width:1240px;margin:0 auto;padding:22px;}
+  section{margin-bottom:34px;scroll-margin-top:70px;}
+  h2.title{font-size:20px;margin-bottom:4px;letter-spacing:-.3px;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px;}
+
+  /* HERO */
+  .hero{position:relative;border-radius:18px;overflow:hidden;color:#fff;min-height:430px;
+        display:flex;align-items:flex-end;box-shadow:0 18px 40px -20px rgba(15,23,42,.5);}
+  .hero .bg{position:absolute;inset:0;z-index:0;}
+  .hero .bg img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s;
+                position:absolute;inset:0;}
+  .hero .bg img.on{opacity:1;}
+  .hero .scrim{position:absolute;inset:0;z-index:1;
+    background:linear-gradient(90deg,rgba(15,23,42,.92) 0%,rgba(15,23,42,.66) 45%,rgba(15,23,42,.25) 100%);}
+  .hero .inner{position:relative;z-index:2;padding:30px 34px;width:100%;}
+  .hero .eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#A5B4FC;font-weight:700;}
+  .hero h1{font-size:34px;line-height:1.12;margin:8px 0 6px;max-width:760px;}
+  .hero h1 b{color:#C4B5FD;}
+  .hero .summary{font-size:14px;max-width:680px;color:#E2E8F0;line-height:1.6;margin-bottom:16px;}
+  .winners{display:flex;gap:10px;flex-wrap:wrap;}
+  .winner{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:12px;
+          padding:9px 13px;min-width:120px;}
+  .winner .k{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#C7D2FE;}
+  .winner .v{font-size:16px;font-weight:700;text-transform:capitalize;}
+  .winner .g{font-size:11px;}
+  .confbadge{position:absolute;top:22px;right:24px;z-index:2;background:#fff;color:var(--ink);
+    border-radius:14px;padding:10px 14px;text-align:center;box-shadow:0 8px 20px -8px rgba(0,0,0,.4);}
+  .confbadge .n{font-size:24px;font-weight:800;color:var(--accent);}
+  .confbadge .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 16px;}
+  .stat .v{font-size:22px;font-weight:700;} .stat .k{font-size:12px;color:var(--muted);}
+
+  /* gallery */
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;}
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+         display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s;cursor:pointer;}
+  .gcard:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px rgba(15,23,42,.4);}
+  .carousel{position:relative;aspect-ratio:3/4;background:#EEF2F7;overflow:hidden;}
+  .carousel img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;opacity:0;transition:opacity .5s;}
+  .carousel img.on{opacity:1;}
+  .carousel .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(15,23,42,.5);
+    color:#fff;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;z-index:3;}
+  .carousel .nav.prev{left:8px;} .carousel .nav.next{right:8px;}
+  .carousel .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px;z-index:3;}
+  .carousel .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);}
+  .carousel .dots i.on{background:#fff;}
+  .carousel .price{position:absolute;top:8px;left:8px;z-index:3;background:rgba(15,23,42,.78);color:#fff;
+    font-size:11px;padding:3px 8px;border-radius:99px;}
+  .gbody{padding:13px 15px;display:flex;flex-direction:column;gap:8px;}
+  .gtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .gname{font-size:16px;font-weight:700;text-transform:capitalize;}
+  .gtype{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .score{font-size:20px;font-weight:800;color:var(--accent);line-height:1;}
+  .grow{font-size:12px;font-weight:700;}
+  .attr{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;}
+  .attr b{color:var(--ink);}
+
+  .lc{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;text-transform:capitalize;}
+  .lc.emerging{background:#ECFDF5;color:#059669}.lc.rising{background:#EFF6FF;color:#2563EB}
+  .lc.peaking{background:#FFFBEB;color:#B45309}.lc.declining{background:#FEF2F2;color:#DC2626}
+  .lc.stable{background:#F1F5F9;color:#475569}.lc.dormant{background:#F1F5F9;color:#94A3B8}
+  .pos{color:var(--up)} .neg{color:var(--down)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .grid12{display:grid;grid-template-columns:2fr 1fr;gap:18px;}
+  @media(max-width:880px){.grid2,.grid12{grid-template-columns:1fr;}.hero h1{font-size:26px;}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;}
+  .panel h3{font-size:15px;margin-bottom:12px;}
+
+  /* comments */
+  .comment{border-radius:10px;padding:11px 13px;margin-bottom:10px;border-left:4px solid;}
+  .comment.p{background:#F0FDF4;border-color:var(--up);} .comment.n{background:#FEF2F2;border-color:var(--down);}
+  .comment .orig{font-size:14px;font-weight:600;} .comment.rtl .orig{direction:rtl;text-align:right;}
+  .comment .en{font-size:12px;color:var(--muted);margin-top:2px;} .comment.rtl .en{direction:ltr;text-align:left;}
+  .comment .row{display:flex;gap:8px;align-items:center;margin-top:7px;flex-wrap:wrap;}
+  .pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#E2E8F0;color:#334155;text-transform:uppercase;}
+  .pill.p{background:#DCFCE7;color:#166534;} .pill.n{background:#FEE2E2;color:#991B1B;}
+  .pill.m{background:#EDE9FE;color:#5B21B6;}
+  .comment.m{background:#F5F3FF;border-color:#7C3AED;}
+  .carousel.noimg{display:flex;align-items:center;justify-content:center;}
+  .carousel.noimg::after{content:'no image — enable a real source';color:#94A3B8;font-size:12px;
+    text-align:center;padding:0 12px;}
+  .interp{font-size:11.5px;color:#475569;margin-top:5px;font-style:italic;}
+  .disc{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line);}
+  .disc .s{font-weight:700;}
+
+  /* spotlight */
+  .spot{background:linear-gradient(120deg,#FEF3C7,#FFF);border:1px solid #FDE68A;}
+  .flag{font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FCD34D;
+        padding:2px 8px;border-radius:99px;}
+  .strow{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:7px 0;border-bottom:1px dashed #FCD34D;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;padding:8px;border-bottom:2px solid var(--line);}
+  td{padding:8px;border-bottom:1px solid var(--line);}
+  tr.row:hover td{background:#EEF2FF;cursor:pointer;}
+  select,input[type=text]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;}
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:90;display:none;align-items:center;justify-content:center;padding:20px;}
+  .modal.on{display:flex;}
+  .modal .box{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:24px;max-height:85vh;overflow:auto;}
+  .modal h3{font-size:21px;text-transform:capitalize;margin-bottom:4px;}
+  .modal .blk{margin-top:14px;} .modal .blk .h{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:3px;}
+  .modal .blk .t{font-size:13.5px;line-height:1.55;color:#1F2937;}
+  .modal .x{float:right;cursor:pointer;color:var(--muted);font-size:20px;border:none;background:none;}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:26px;border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">TrendScout</div>
+  <nav>
+    <a href="#hero">Trend of the Week</a><a href="#gallery">Gallery</a>
+    <a href="#spotlight">Morocco Spotlight</a><a href="#comments">Comments</a>
+    <a href="#compare">Compare</a><a href="#rankings">Rankings</a>
+  </nav>
+  <div class="right">
+    <span id="live">● connecting…</span>
+    <button class="btn" onclick="window.open('/api/report.pdf','_blank')">⬇ Download Trend Report</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- HERO -->
+  <section id="hero">
+    <div id="dataBanner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;
+      background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;font-size:13px;"></div>
+    <div class="hero">
+      <div class="bg" id="heroBg"></div>
+      <div class="scrim"></div>
+      <div class="confbadge"><div class="n" id="heroConf">–</div><div class="l">Confidence</div></div>
+      <div class="inner">
+        <div class="eyebrow">Trend of the Week</div>
+        <h1 id="heroTitle">Loading this week's winning look…</h1>
+        <div class="summary" id="heroSummary"></div>
+        <div class="winners" id="heroWinners"></div>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery">
+    <h2 class="title">Trend Visual Gallery</h2>
+    <div class="sub">Representative products scraped from source sites, ranked by signal strength. Click a trend for the full AI narrative.</div>
+    <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
+      <select id="galType" onchange="loadGallery()">
+        <option value="">All categories</option><option value="garment">Garments</option>
+        <option value="color">Colors</option><option value="material">Materials</option>
+        <option value="style">Styles</option><option value="brand">Brands</option>
+      </select>
+    </div>
+    <div class="gallery" id="galleryGrid"></div>
+  </section>
+
+  <!-- MOROCCO SPOTLIGHT -->
+  <section id="spotlight">
+    <h2 class="title">🇲🇦 Moroccan Trend Spotlight</h2>
+    <div class="sub">Trends emerging specifically from Moroccan Darija content, with normalized interpretations.</div>
+    <div class="grid2">
+      <div class="panel spot"><h3>Trends rising from Darija</h3><div id="spotTrends"></div></div>
+      <div class="panel spot"><h3>Darija voices (normalized)</h3><div id="spotSamples"></div></div>
+    </div>
+  </section>
+
+  <!-- COMMENT INTELLIGENCE -->
+  <section id="comments">
+    <h2 class="title">Consumer Comment Intelligence</h2>
+    <div class="sub">Real scraped comments (EN / FR / Arabic / Darija), classified by an advanced
+      construction-based engine — positive, negative, sarcastic, controversial and mixed.</div>
+    <div class="panel" style="margin-bottom:18px;">
+      <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
+        <div style="flex:1;min-width:240px;"><canvas id="sentChart" height="130"></canvas></div>
+        <div style="max-width:360px;"><h3 style="margin-bottom:6px;">AI interpretation</h3>
+          <div id="commentInterp" class="interp" style="font-size:13px;"></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="catTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+      <div id="catList"></div>
+    </div>
+    <div class="grid2" style="margin-top:18px;">
+      <div class="panel"><h3>Most Discussed Products</h3><div id="discProducts"></div></div>
+      <div class="panel"><h3>Most Discussed Brands</h3><div id="discBrands"></div></div>
+    </div>
+
+    <!-- Darija Sentiment Lab: transparent classifier evaluation (labeled test set) -->
+    <div class="panel" style="margin-top:18px;border:1px solid #FDE68A;background:linear-gradient(120deg,#FFFBEB,#fff);">
+      <h3>🧠 Darija Sentiment Lab <span class="pill" style="background:#FEF3C7;color:#92400E;">labeled test set — not scraped</span></h3>
+      <div class="sub">Live output of the Darija engine on benchmark phrases (incl. sarcasm and contradiction). Demonstrates how it reasons.</div>
+      <div id="darijaEval"></div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="compare">
+    <h2 class="title">Trend Comparison</h2>
+    <div class="sub">Overlay any two trends to compare trajectories over the last 90 days.</div>
+    <div class="panel">
+      <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <select id="cmpA" onchange="drawCompare()"></select>
+        <select id="cmpB" onchange="drawCompare()"></select>
+      </div>
+      <canvas id="cmpChart" height="110"></canvas>
+    </div>
+  </section>
+
+  <!-- RANKINGS + EXPLORER -->
+  <section id="rankings">
+    <h2 class="title">Trend Rankings</h2>
+    <div class="sub">All detected signals this week. Click any row to explore its history and narrative.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <select id="fType" onchange="loadRankings()"><option value="">All types</option>
+        <option>garment</option><option>color</option><option>material</option>
+        <option>style</option><option>brand</option><option>hashtag</option></select>
+      <select id="fLife" onchange="loadRankings()"><option value="">All lifecycles</option>
+        <option>emerging</option><option>rising</option><option>peaking</option>
+        <option>declining</option><option>stable</option></select>
+      <input type="text" id="fQ" placeholder="Filter (e.g. trench)…" oninput="debouncedRank()">
+      <input type="text" id="fSearch" placeholder="Search raw posts/comments (e.g. قفطان, zwina)…"
+             style="min-width:260px;" oninput="debouncedSearch()">
+    </div>
+    <div class="grid12">
+      <div class="panel"><table id="rankTable">
+        <thead><tr><th>Trend</th><th>Type</th><th>Lifecycle</th><th>Z</th><th>Vel</th>
+        <th>Mentions</th><th>Conf.</th></tr></thead><tbody></tbody></table></div>
+      <div>
+        <div class="panel" style="margin-bottom:18px;"><h3 id="expTitle">Explorer — click a trend</h3>
+          <canvas id="expChart" height="160"></canvas></div>
+        <div class="panel"><h3>Raw post / comment search</h3><div id="docs"
+          style="font-size:12.5px;color:var(--muted);">Type above to search…</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target.id==='modal')closeModal()">
+  <div class="box"><button class="x" onclick="closeModal()">✕</button>
+    <h3 id="mName"></h3><div id="mMeta" class="sub"></div>
+    <div class="blk"><div class="h">Why it's trending</div><div class="t" id="mWhy"></div></div>
+    <div class="blk"><div class="h">Who's driving it</div><div class="t" id="mWho"></div></div>
+    <div class="blk"><div class="h">Direction</div><div class="t" id="mDir"></div></div>
+    <div class="blk"><div class="h">Predicted next evolution</div><div class="t" id="mNext"></div></div>
+  </div>
+</div>
+
+<footer>TrendScout v0.2 · corpus-share normalized · multilingual EN/FR/AR/Darija ·
+  images and comments sourced from configured providers · every figure reconstructible from trend_snapshots.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const j=u=>fetch(u).then(r=>r.json());
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};};
+const imgFallback="this.onerror=null;this.style.display='none';this.parentElement.classList.add('noimg');";
+const pct=v=>v==null?'–':(v>0?'+':'')+Math.round(v*100)+'%';
+let currentWindow=null, expChart, cmpChart, sentChart, cmpData={};
+
+/* ---------- HERO ---------- */
+async function loadHero(){
+  const h=await j('/api/highlight'); if(!h.available)return;
+  currentWindow=h.window_end;
+  const w=h.winners;
+  const combo=[w.garment,w.color,w.brand].filter(Boolean).map(x=>x.name).join(' + ');
+  $('heroTitle').innerHTML='Weekly Winner: <b>'+(combo||'—')+'</b>';
+  $('heroSummary').textContent=h.summary;
+  $('heroConf').textContent=Math.round(h.confidence);
+  $('heroWinners').innerHTML=Object.entries(w).map(([slot,x])=>`
+    <div class="winner"><div class="k">${slot}</div><div class="v">${x.name}</div>
+    <div class="g ${x.velocity>0?'pos':'neg'}">${pct(x.velocity)} · conf ${Math.round(x.confidence)}</div></div>`).join('');
+  // slideshow
+  const bg=$('heroBg'); const imgs=h.images.length?h.images:[{image_url:''}];
+  bg.innerHTML=imgs.slice(0,6).map((im,i)=>`<img class="${i===0?'on':''}" alt="${(w.garment||{}).name||'fashion'}"
+     src="${im.image_url}" onerror="${imgFallback}">`).join('');
+  let k=0; const els=bg.querySelectorAll('img');
+  if(els.length>1)setInterval(()=>{els[k].classList.remove('on');k=(k+1)%els.length;els[k].classList.add('on');},3500);
+}
+
+async function loadStats(){
+  const o=await j('/api/overview');
+  const banner=$('dataBanner');
+  const eng=o.darija_engine==='llm'
+    ? '<b>Darija engine: LLM</b> ('+(o.darija_engine_detail||'')+') — sarcasm, negation & aspect extraction.'
+    : '<b>Darija engine: offline rule</b> — set a provider key + <code>darija.engine: llm</code> in <code>config/settings.yaml</code> for LLM-grade nuance + aspects.';
+  banner.style.display='block';
+  banner.innerHTML='ℹ <b>Demo mode</b> — each trend shows a <b>curated reference visual</b> bundled with the app '+
+    '(one per category); product titles/prices and the Darija reviews are <b>illustrative sample data</b>, '+
+    'not real customer reviews. '+eng+' '+
+    'Enable a real source (<b>Jumia / Avito / Marjane</b>) for live retailer product photos and scraped reviews.';
+  const langs=Object.entries(o.languages||{}).filter(([k])=>k&&k!=='null'&&k!=='other');
+  $('stats').innerHTML=[
+    ['Documents',o.documents],['Products',o.products],['Comments',o.comments],
+    ['Emerging',(o.lifecycle_buckets||{}).emerging||0],
+    ['Declining',(o.lifecycle_buckets||{}).declining||0],
+    ['Languages',langs.map(([k])=>k).join(' · ')]
+  ].map(([k,v])=>`<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+}
+
+/* ---------- GALLERY ---------- */
+async function loadGallery(){
+  const rows=await j('/api/gallery?limit=12&type='+$('galType').value);
+  $('galleryGrid').innerHTML=rows.map((t,idx)=>{
+    const imgs=t.images.slice(0,6);
+    const dots=imgs.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('');
+    const price=imgs[0]&&imgs[0].price?`<div class="price">${imgs[0].price} ${imgs[0].currency||''}</div>`:'';
+    const a=t.attribution||{};
+    return `<div class="gcard" onclick="openNarrative('${t.canonical}','${t.name.replace(/'/g,'')}','${t.type}','${t.lifecycle}',${t.score},${t.growth||0})">
+      <div class="carousel" id="car${idx}" data-n="${imgs.length}">
+        ${price}
+        ${imgs.map((im,i)=>`<img class="${i===0?'on':''}" alt="${t.name}" src="${im.image_url}" onerror="${imgFallback}">`).join('')}
+        ${imgs.length>1?`<button class="nav prev" onclick="event.stopPropagation();slide('car${idx}',-1)">‹</button>
+        <button class="nav next" onclick="event.stopPropagation();slide('car${idx}',1)">›</button>`:''}
+        <div class="dots">${dots}</div>
+      </div>
+      <div class="gbody">
+        <div class="gtop"><div><div class="gname">${t.name}</div><div class="gtype">${t.type}</div></div>
+          <div style="text-align:right"><div class="score">${Math.round(t.score)}</div>
+          <div class="grow ${t.growth>0?'pos':'neg'}">${pct(t.growth)}</div></div></div>
+        <div><span class="lc ${t.lifecycle}">${t.lifecycle}</span></div>
+        <div class="attr"><span><b>${a.mentions||0}</b> mentions</span>
+          <span><b>${a.products||0}</b> products</span>
+          <span><b>${a.comments||0}</b> comments</span>
+          <span>src: <b>${(a.sources||[]).join(', ')||'—'}</b></span></div>
+      </div></div>`;
+  }).join('')||'<div class="sub">No image-backed trends yet. Enable an e-commerce source or run the pipeline.</div>';
+}
+function slide(id,dir){
+  const c=$(id); const imgs=[...c.querySelectorAll('img')]; const dots=[...c.querySelectorAll('.dots i')];
+  let on=imgs.findIndex(x=>x.classList.contains('on')); imgs[on].classList.remove('on');dots[on]&&dots[on].classList.remove('on');
+  on=(on+dir+imgs.length)%imgs.length; imgs[on].classList.add('on');dots[on]&&dots[on].classList.add('on');
+}
+
+/* ---------- SPOTLIGHT ---------- */
+async function loadSpotlight(){
+  const s=await j('/api/spotlight');
+  $('spotTrends').innerHTML=s.trends.map(t=>`<div class="strow">
+    <span><b style="text-transform:capitalize">${t.name}</b> <span class="flag">${t.type}</span></span>
+    <span><span class="lc ${t.lifecycle}">${t.lifecycle}</span> &nbsp;${t.darija_mentions} mentions</span></div>`).join('')
+    ||'<div class="sub">No Darija-driven trends this window.</div>';
+  $('spotSamples').innerHTML=s.samples.map(d=>`<div class="comment ${d.sentiment>0?'p':'n'} rtl">
+    <div class="orig">${d.original}</div><div class="en">↳ ${d.english||''}</div>
+    <div class="row"><span class="pill">${d.lang}</span>
+    <span class="pill ${d.sentiment>0?'p':'n'}">${d.sentiment>0?'Positive':'Negative'} ${d.confidence_pct}%</span>
+    ${d.mentions>1?`<span class="pill">×${d.mentions}</span>`:''}</div></div>`).join('')
+    ||'<div class="sub">No Darija samples.</div>';
+}
+
+/* ---------- COMMENTS (label categories) ---------- */
+const LABELCOL={positive:'p',negative:'n',sarcastic:'n',contradictory:'n',mixed:'m',neutral:'m'};
+const CATS=[['positive','Most Positive','p'],['negative','Most Negative','n'],
+            ['sarcastic','Most Sarcastic','n'],['controversial','Most Controversial','n'],
+            ['mixed','Mixed Sentiment','m']];
+let commentData=null, activeCat='positive';
+function commentHTML(c){
+  const rtl=(c.lang==='ary'||c.lang==='ar')?'rtl':'';
+  const cls=LABELCOL[c.label]||'m';
+  const asp=(c.aspects||[]).map(a=>{
+    const ac=a.sentiment==='positive'?'p':a.sentiment==='negative'?'n':'m';
+    return `<span class="pill ${ac}">${a.aspect}: ${a.sentiment}</span>`;}).join('');
+  return `<div class="comment ${cls} ${rtl}">
+    <div class="orig">${c.original}</div>
+    ${c.lang!=='en'&&c.english?`<div class="en">↳ ${c.english}</div>`:''}
+    <div class="row"><span class="pill">${c.source||'source'}</span>
+      <span class="pill">${c.lang}</span>
+      <span class="pill ${cls}">${c.label} · ${c.confidence_pct}%</span></div>
+    ${asp?`<div class="row" style="margin-top:6px;">${asp}</div>`:''}
+    <div class="interp">${c.interpretation}</div></div>`;
+}
+function renderCat(){
+  const list=(commentData&&commentData.categories[activeCat])||[];
+  $('catList').innerHTML=list.map(commentHTML).join('')||
+    '<div class="sub">No reviews in this category for the current window. These are illustrative sample reviews — enable a real source (Jumia / Avito / Marjane) for live scraped comments.</div>';
+  $('catTabs').innerHTML=CATS.map(([k,label])=>{
+    const n=(commentData&&commentData.totals[k==='controversial'?'contradictory':k])||0;
+    return `<button class="btn ${k===activeCat?'':'ghost'}" style="${k===activeCat?'':'color:#334155;background:#EEF2F7;'}"
+      onclick="activeCat='${k}';renderCat()">${label} <b>${n}</b></button>`;}).join('');
+}
+async function loadComments(){
+  commentData=await j('/api/comments'); const c=commentData;
+  renderCat();
+  const asum=(c.aspect_summary||[]).filter(a=>a.total>0).slice(0,6);
+  const asumHTML=asum.length?(' &nbsp; <b>Aspects:</b> '+asum.map(a=>{
+    const ac=a.negative>a.positive?'n':'p';
+    return `<span class="pill ${ac}">${a.aspect}: ${a.positive}👍 / ${a.negative}👎</span>`;}).join(' ')):
+    ' &nbsp; <span class="sub">Aspect breakdown (sizing, fabric, delivery…) activates with the LLM engine.</span>';
+  $('commentInterp').innerHTML=c.interpretation+asumHTML;
+  $('discProducts').innerHTML=c.most_discussed_products.map(p=>`<div class="disc">
+    <span style="text-transform:capitalize">${p.product}</span>
+    <span class="s ${p.avg_sentiment>0?'pos':'neg'}">${p.comments} 💬 · ${p.avg_sentiment>0?'+':''}${p.avg_sentiment}</span></div>`).join('')||'<div class="sub">— enable a real source</div>';
+  $('discBrands').innerHTML=c.most_discussed_brands.map(b=>`<div class="disc">
+    <span style="text-transform:capitalize">${b.brand}</span>
+    <span class="s ${b.avg_sentiment>0?'pos':'neg'}">${b.comments} 💬 · ${b.avg_sentiment>0?'+':''}${b.avg_sentiment}</span></div>`).join('')||'<div class="sub">— enable a real source</div>';
+  const t=c.totals||{};
+  if(sentChart)sentChart.destroy();
+  sentChart=new Chart($('sentChart'),{type:'doughnut',
+    data:{labels:['Positive','Negative','Sarcastic','Contradictory','Mixed','Neutral'],
+      datasets:[{data:[t.positive||0,t.negative||0,t.sarcastic||0,t.contradictory||0,t.mixed||0,t.neutral||0],
+      backgroundColor:['#059669','#DC2626','#B45309','#7C3AED','#64748B','#CBD5E1'],borderWidth:0}]},
+    options:{cutout:'60%',plugins:{legend:{position:'bottom'},title:{display:true,
+      text:'Comment sentiment distribution'}}}});
+}
+async function loadDarijaEval(){
+  const r=await j('/api/darija_eval');
+  const eng=(r.engine==='llm')
+    ?'<span class="pill" style="background:#DCFCE7;color:#166534;">engine: LLM (sarcasm · negation · aspects)</span>'
+    :'<span class="pill" style="background:#FEF3C7;color:#92400E;">engine: offline rule — set a provider key + darija.engine: llm for LLM-grade nuance</span>';
+  const head=`<div style="margin-bottom:10px;">${eng}</div>`;
+  $('darijaEval').innerHTML=head+r.cases.map(c=>{
+    const cls=(c.label==='positive')?'p':(c.label==='neutral'||c.label==='mixed')?'m':'n';
+    const asp=(c.aspects||[]).map(a=>{
+      const ac=a.sentiment==='positive'?'p':a.sentiment==='negative'?'n':'m';
+      return `<span class="pill ${ac}">${a.aspect}: ${a.sentiment}</span>`;}).join('');
+    const sar=c.sarcasm?'<span class="pill n">sarcasm</span>':'';
+    return `<div class="comment ${cls} rtl" style="direction:ltr;text-align:left;">
+      <div class="orig" style="direction:ltr;">${c.text}</div>
+      <div class="row"><span class="pill ${cls}">${c.label} · ${c.confidence_pct}%</span>
+        <span class="pill">expected: ${c.expected}</span>${sar}
+        ${c.rules.map(x=>`<span class="pill">${x}</span>`).join('')}</div>
+      ${asp?`<div class="row" style="margin-top:6px;">${asp}</div>`:''}
+      <div class="interp">${c.rationale}</div></div>`;}).join('');
+}
+
+/* ---------- COMPARE ---------- */
+async function loadCompareOptions(){
+  const rows=await j('/api/trends?limit=40');
+  const opts=rows.map(r=>`<option value="${r.canonical}">${r.name} (${r.type})</option>`).join('');
+  $('cmpA').innerHTML=opts; $('cmpB').innerHTML=opts;
+  if(rows[1]){$('cmpB').value=rows[1].canonical;} drawCompare();
+}
+async function drawCompare(){
+  const a=$('cmpA').value,b=$('cmpB').value; if(!a)return;
+  const[da,db]=await Promise.all([j('/api/timeseries?days=90&canonical='+encodeURIComponent(a)),
+    b?j('/api/timeseries?days=90&canonical='+encodeURIComponent(b)):Promise.resolve({points:[],name:''})]);
+  if(cmpChart)cmpChart.destroy();
+  cmpChart=new Chart($('cmpChart'),{type:'line',
+    data:{labels:da.points.map(p=>p.day.slice(5)),datasets:[
+      {label:da.name,data:da.points.map(p=>p.share),borderColor:'#4F46E5',backgroundColor:'#4F46E522',tension:.35,pointRadius:0,borderWidth:2,fill:true},
+      {label:db.name,data:db.points.map(p=>p.share),borderColor:'#DC2626',backgroundColor:'#DC262611',tension:.35,pointRadius:0,borderWidth:2,fill:true}]},
+    options:{plugins:{legend:{position:'bottom'}},scales:{y:{title:{display:true,text:'% of corpus'}}}}});
+}
+
+/* ---------- RANKINGS ---------- */
+async function loadRankings(){
+  const p=new URLSearchParams({type:$('fType').value,lifecycle:$('fLife').value,q:$('fQ').value});
+  const rows=await j('/api/trends?'+p);
+  $('rankTable').querySelector('tbody').innerHTML=rows.map(r=>`
+    <tr class="row" onclick="explore('${r.canonical}','${r.name.replace(/'/g,'')}')">
+      <td><b style="text-transform:capitalize">${r.name}</b></td><td>${r.type}</td>
+      <td><span class="lc ${r.lifecycle}">${r.lifecycle}</span></td>
+      <td>${(r.z??0).toFixed(1)}</td><td class="${r.velocity>0?'pos':'neg'}">${pct(r.velocity)}</td>
+      <td>${r.mentions}</td><td>${Math.round(r.confidence)}</td></tr>`).join('');
+}
+async function explore(canonical,name){
+  $('expTitle').textContent='Explorer — '+name;
+  const ts=await j('/api/timeseries?days=90&canonical='+encodeURIComponent(canonical));
+  if(expChart)expChart.destroy();
+  expChart=new Chart($('expChart'),{type:'line',
+    data:{labels:ts.points.map(p=>p.day.slice(5)),datasets:[{label:'% of corpus',
+      data:ts.points.map(p=>p.share),borderColor:'#4F46E5',backgroundColor:'#4F46E522',
+      fill:true,tension:.35,pointRadius:0,borderWidth:2}]},
+    options:{plugins:{legend:{display:false}}}});
+}
+async function searchDocs(q){
+  if(!q){$('docs').innerHTML='Type above to search…';return;}
+  const rows=await j('/api/search?q='+encodeURIComponent(q));
+  $('docs').innerHTML=rows.slice(0,7).map(d=>`<div style="border-bottom:1px solid var(--line);padding:7px 0;">
+    <div style="font-size:11px;color:var(--muted)">${d.published_at.slice(0,10)} · ${d.lang} · ${d.geo} ·
+      ${d.is_comment?'comment':'post'} · conf ${(d.translation_confidence??1).toFixed(2)}</div>
+    <div style="color:var(--ink)">${d.original}</div>
+    ${d.lang!=='en'?`<div>↳ ${d.english}</div>`:''}</div>`).join('')||'No matches.';
+}
+
+/* ---------- NARRATIVE MODAL ---------- */
+async function openNarrative(canonical,name,type,lifecycle,score,growth){
+  $('mName').textContent=name; $('modal').classList.add('on');
+  $('mMeta').textContent=`${type} · ${lifecycle} · score ${Math.round(score)} · ${pct(growth)} WoW`;
+  ['mWhy','mWho','mDir','mNext'].forEach(i=>$(i).textContent='…');
+  const n=await j('/api/narrative?canonical='+encodeURIComponent(canonical));
+  if(!n.available){$('mWhy').textContent='No narrative available for this trend.';return;}
+  $('mWhy').textContent=n.why_trending; $('mWho').textContent=n.demographics;
+  $('mDir').textContent=n.direction; $('mNext').textContent=n.next_evolution;
+}
+function openNarrativeRow(){}
+function closeModal(){$('modal').classList.remove('on');}
+
+const debouncedRank=debounce(loadRankings,300);
+const debouncedSearch=debounce(()=>searchDocs($('fSearch').value),400);
+
+/* ---------- realtime ---------- */
+function connectWs(){
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen=()=>{$('live').textContent='● live';setInterval(()=>ws.readyState===1&&ws.send('ping'),25000);};
+  ws.onmessage=e=>{const ev=JSON.parse(e.data);if(ev.event==='trends.updated')refreshAll();};
+  ws.onclose=()=>{$('live').textContent='● offline (retrying)';setTimeout(connectWs,4000);};
+}
+function refreshAll(){loadHero();loadStats();loadGallery();loadSpotlight();loadComments();
+  loadDarijaEval();loadRankings();loadCompareOptions();}
+refreshAll(); connectWs();
+</script>
+</body>
+</html>

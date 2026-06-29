@@ -1,0 +1,154 @@
+# TrendScout runtime settings
+# --- Reproducibility -------------------------------------------------------
+# Freeze the demo + all charts on one fixed day so a report screenshot and a
+# viva demo a week later look identical. Set to null to follow the real
+# calendar (live mode, window advances daily).
+as_of_date: "2026-06-29"
+
+# --- Darija sentiment engine -------------------------------------------------
+# engine: rule  -> offline lexicon/construction classifier (no key, always works)
+#         hf    -> LOCAL HuggingFace model (real fine-tuned DarijaBERT), no API key.
+#                  Needs:  pip install "transformers>=4.40" "torch>=2.2"
+#                  First run downloads + caches the model from the HF Hub.
+#         llm   -> hosted LLM (sarcasm/negation/code-switch + aspect extraction)
+#         auto  -> prefer the local HF model; else the LLM (if a key is set); else rule
+#         hybrid-> rule first; escalate only low-confidence/negative cases to HF (or LLM)
+darija:
+  engine: auto                     # auto = use the local HF model when installed
+  # --- local HuggingFace model (engine: hf / auto) ---
+  hf_model: BenhamdaneNawfal/sentiment-analysis-darija   # fine-tuned DarijaBERT (has a sentiment head)
+  # Alternatives you can drop in (must carry a classification head):
+  #   CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment   # 3-class dialectal Arabic
+  # hf_label_order: [negative, positive]   # only if a model uses generic LABEL_0/1 names
+  # --- hosted LLM (engine: llm / auto fallback) ---
+  provider: anthropic              # anthropic | openai | groq
+  model: claude-haiku-4-5-20251001
+  api_key_env: ANTHROPIC_API_KEY
+  escalate_below_confidence: 0.6   # used only by engine: hybrid
+
+sources:
+  # Real adapters. Add your own; each entry maps to an adapter class.
+  - id: vogue_rss
+    adapter: rss
+    source_type: magazine
+    url: https://www.vogue.com/feed/rss
+    geo_country: US
+    enabled: false          # enable when running with network access
+  - id: fashionunited_rss
+    adapter: rss
+    source_type: magazine
+    url: https://fashionunited.com/rss/news
+    geo_country: "*"
+    enabled: false
+  - id: example_ecom
+    adapter: static_html
+    source_type: ecommerce
+    url: https://example-shop.com/new-arrivals
+    geo_country: FR
+    enabled: false
+    recipe:
+      item_selector: "div.product-card"
+      title_selector: "h3"
+      text_selector: "p.description"
+  - id: demo_seed
+    adapter: demo            # synthetic multilingual stream so the full pipeline runs offline
+    source_type: social_api
+    geo_country: "*"
+    enabled: true
+
+  # --- REAL data sources (feature 7). Verify each site's robots.txt + ToS before
+  #     enabling. Set enabled: true and disable demo_seed above to go live. Selectors
+  #     must be confirmed against the live page HTML (sites change their markup). ---
+  - id: jumia_morocco
+    adapter: ecommerce
+    source_type: ecommerce
+    geo_country: MA
+    enabled: false
+    default_currency: MAD
+    delay_s: 3
+    urls:
+      - https://www.jumia.ma/vetements-femmes/
+      - https://www.jumia.ma/vetements-hommes/
+    recipe:
+      item_selector: "article.prd"
+      title_selector: ".name"
+      text_selector: ".name"
+      price_selector: ".prc"
+      image_selector: "img.img"
+      link_selector: "a.core"
+      comment_selector: ".-reviews .review"   # review text on product pages
+
+  - id: avito_morocco
+    adapter: ecommerce
+    source_type: ecommerce
+    geo_country: MA
+    enabled: false
+    default_currency: MAD
+    delay_s: 4
+    urls:
+      - https://www.avito.ma/fr/maroc/vêtements_et_chaussures
+    recipe:
+      item_selector: "a[href*='/fr/']"
+      title_selector: "p, h2"
+      price_selector: "[class*='price']"
+      image_selector: "img"
+      link_selector: "a"
+
+  - id: marjane_mall
+    adapter: ecommerce
+    source_type: ecommerce
+    geo_country: MA
+    enabled: false
+    default_currency: MAD
+    delay_s: 3
+    urls:
+      - https://www.marjane.ma/mode-et-bagagerie
+    recipe:
+      item_selector: ".product-item"
+      title_selector: ".product-title"
+      price_selector: ".price"
+      image_selector: "img"
+      link_selector: "a"
+      comment_selector: ".review-text"
+  - id: maison_reviews
+    enabled: true
+    adapter: judgeme
+    source_type: comment
+    geo_country: MA
+    url: https://judge.me/reviews/stores/maisondemode.ma
+    store_name: Maison de Mode
+    max_reviews: 200          # cap per pass (politeness + speed)
+    max_pages: 40             # how many "Load more" / scroll cycles to attempt
+    delay_ms: 1200            # pause between page actions
+    headless: true            # set false to watch the browser while debugging
+    # Selectors auto-detect across Judge.me widget skins. Override here ONLY if
+    # the live markup changes and reviews stop parsing:
+    # recipe:
+    #   card_selector: ".jdgm-rev"
+    #   body_selector: ".jdgm-rev__body"
+
+  # International retailers (Zara / H&M / ASOS) PROHIBIT scraping in their ToS.
+  # Use their official product/affiliate APIs or a licensed data provider, then map
+  # the feed onto the same fields (image_url, product_title, price, currency).
+  # Public Instagram / Facebook fashion content likewise requires the Meta Graph API
+  # with permissions — direct scraping violates ToS and is technically gated.
+
+schedules:                    # cron-style (minute hour) — used by the orchestrator daemon
+  collect: "*/30 * * * *"     # every 30 min
+  nlp: "*/15 * * * *"
+  trends: "0 6 * * *"         # daily window close 06:00 UTC
+  report_weekly: "0 7 * * 1"  # Monday 07:00 UTC
+
+trend:
+  current_window_days: 7
+  baseline_window_days: 56
+  min_mentions: 5             # below this an entity is ignored (noise floor)
+  z_emerging: 2.0
+  velocity_emerging: 0.25     # +25% WoW
+  ema_alpha: 0.35
+
+
+report:
+  top_n: 15
+  brand_top_n: 10
+
